@@ -1,0 +1,352 @@
+\documentclass[11pt, a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────────
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+
+\hypersetup{colorlinks=true, urlcolor=blue!60!black}
+
+% ── Code listing style (matches the lab's stdlib-python) ───────────────
+\definecolor{codebg}{HTML}{F6F3EC}
+\definecolor{codeframe}{HTML}{C9B98A}
+\definecolor{codecomment}{HTML}{7A6A4F}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  breaklines=true, columns=fullflexible,
+  commentstyle=\color{codecomment}\itshape,
+  keywordstyle=\bfseries,
+  showstringspaces=false,
+  tabsize=2,
+}
+
+\title{\bfseries Agents, From Amoeba to Z-Peak:\\
+Lecture Notes on the Second Laboratory}
+\author{after Einstein,\\ with margin notes by Hinton}
+\date{Raymundus Llullus Program\\ November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{quote}
+\itshape
+The important thing is not to stop questioning. Curiosity has its own
+reason for existing. One cannot help but be in awe when contemplating
+the mysteries of eternity, of life, of the very structure of things.
+\end{quote}
+\begin{flushright}
+--- A.~Einstein, \emph{How I See the World} (1931)
+\end{flushright}
+
+\tableofcontents
+
+% =====================================================================
+\section{Preface: two voices, one laboratory}
+% =====================================================================
+
+These notes accompany the second laboratory of the Raymundus Llullus
+program: \texttt{lab2/zpeak\_agent.py}, in which a small software
+organism is asked to measure the mass of a resonance it cannot see,
+from noisy events it cannot fully trust, using a judge it is not
+allowed to bribe.
+
+I have tried to write them as Einstein would have written them ---
+patiently, from the simple case to the principle, distrusting any
+explanation that requires the reader to admire the machinery --- and
+then to add, in the margins, what Hinton would have objected to.
+The two temperaments are not decorative. They are the two failure
+modes of our subject. Einstein warns us against an agent that is
+clever but unmoored from a verifiable world; Hinton warns us against
+a world so carefully verified that nothing new can ever surprise it.
+A laboratory that survives both warnings is worth building.
+
+The physics is deliberately modest: a resonance $Z'$ at
+$m = 75~\text{GeV}$, a flat combinatorial background, a Gaussian
+detector. The exercise is not about the $Z'$. The exercise is about
+what a system must \emph{be}, in order to learn anything at all from
+data that does not contain the answer.
+
+% =====================================================================
+\section{The problem, stated plainly}
+% =====================================================================
+
+\subsection{What the organism is given}
+
+The organism observes $N$ reconstructed dielectron masses. The
+generator is transparent to us and opaque to the organism:
+signal events are drawn from a broad peak near $75~\text{GeV}$,
+background events uniformly in $[50, 110]~\text{GeV}$.
+From these events the organism may compute one summary statistic,
+and it may adjust three knobs:
+\begin{equation}
+\text{window } [\ell, h], \qquad \text{sideband width } s .
+\end{equation}
+The estimator is fixed --- a sideband-subtracted mean,
+\begin{equation}
+\hat{m} \;=\; \frac{N\,\bar{m}_{\text{win}} \;-\; B\,\bar{m}_{\text{sb}}}{N - B},
+\qquad
+B \;=\; \frac{h-\ell}{2s}\, N_{\text{sb}},
+\label{eq:estimator}
+\end{equation}
+which is honest arithmetic: the window contains signal plus
+background; the sidebands estimate the background; subtracting leaves
+the signal, and its mean is the mass.
+
+\subsection{What the organism is not given}
+
+The organism is not given the truth. The truth lives in exactly one
+place, a function the organism may call but never rewrite:
+\begin{lstlisting}[language=Python]
+def judge(mass):
+    """the spine -- the agent cannot edit this function.
+       that is the leash."""
+    return abs(mass - M_TRUE) / M_TRUE <= TOL
+\end{lstlisting}
+This separation --- \emph{the criterion of success must not be inside
+the optimizer} --- is the whole laboratory. Everything else is
+scaffolding.
+
+\subsection{Why this problem and not a harder one}
+
+Einstein's habit in the 1905 papers was to take a problem small
+enough that the principle could not hide: the magnet and the
+conductor, the train and the embankment. Here the principle is
+\emph{that improvement requires an external world}. A fit that
+improves because it remembered is a different kind of object from a
+fit that improves because a larger model was purchased. We choose the
+smallest problem on which that distinction is visible.
+
+% =====================================================================
+\section{The first organism: one pass of the loop}
+% =====================================================================
+
+A single run of the agent is a sentence with four clauses:
+
+\begin{center}
+\begin{tabular}{lll}
+\textbf{OBSERVE} & the histogram, the current knobs, the current estimate & senses \\
+\textbf{PLAN}    & choose exactly one move from a menu of five           & judgment \\
+\textbf{ACT}     & apply the move, recompute $\hat{m}$                  & will \\
+\textbf{IMPROVE} & the spine grades the act; the outcome is written to memory & experience
+\end{tabular}
+\end{center}
+
+The menu is small on purpose: narrow the window, widen it, shorten
+the sidebands, lengthen them, or redraw the detector day. A plan that
+may contain only \emph{one} move per run is a plan that can be
+\emph{credited} afterwards. This is the experimental method, not a
+software convention: an experiment that changes two conditions at
+once teaches you nothing about either.
+
+\subsection{The evolution, as recorded}
+\label{sec:tape}
+
+Six consecutive runs, played from the organism's own memory file
+(\texttt{memory.json} --- its fossil record):
+
+\begin{center}
+\begin{tabular}{rlrrl}
+\textbf{ep} & \textbf{move} & \textbf{$\hat{m}$ (GeV)} & \textbf{error} & \textbf{verdict} \\
+\hline
+1 & narrow & 73.44 & 2.07\% & \textsc{pass} \\
+2 & narrow & 74.32 & 0.90\% & \textsc{pass} \\
+3 & narrow & 73.96 & 1.38\% & \textsc{pass} \\
+4 & narrow & 79.06 & 5.41\% & \textsc{fail} \\
+5 & widen  & 76.78 & 2.38\% & \textsc{pass} \\
+6 & \emph{tuner} & 58.12 & 22.51\% & \textsc{fail}
+\end{tabular}
+\end{center}
+
+Read the table the way one reads a strip chart from a cloud chamber.
+Episodes 1--3: the plan consults memory, notices that narrowing
+raised the significance, and continues --- the estimate closes on
+truth. Episode 4: the same rule, applied past the optimum; the
+window has starved its own sidebands and the background estimate
+degrades. Episode 5: the plan reads the \emph{failure} of episode 4
+and backs off. The organism recovered not because its model of the
+world improved, but because its record of its own conduct did.
+
+\subsection{What actually improved}
+
+Nothing in the brain changed between episode 1 and episode 5. The
+estimator \eqref{eq:estimator} is untouched; the menu is untouched.
+What changed is that the system now has a \emph{history that the
+planner reads}. Einstein's remark about the coinage of concepts
+applies: concepts are free inventions of the mind, but their
+justification is their agreement with experience. The organism's
+concepts --- ``narrowing helps'' --- are now justified by its own
+recorded experience rather than by our assurances.
+
+\begin{quote}
+\itshape
+Margin note (Hinton): You are congratulating a lookup table. The
+``plan'' is a two-line greedy rule; the organism has no model of
+\emph{why} the sidebands starve. Representation is not memory. When
+the physics changes --- a second resonance, a falling background ---
+your fossil record is useless and the creature is an idiot again.
+\end{quote}
+
+\begin{quote}
+\itshape
+Reply (Einstein): Quite right --- and that is precisely the honesty
+of the demonstration. The lab does not claim understanding; it
+claims that \emph{improvement without retraining is possible, and
+requires only memory plus an uncorruptible judge}. Understanding is
+the next laboratory, not this one's product.
+\end{quote}
+
+% =====================================================================
+\section{The second organism: the tuner, and its instructive failure}
+% =====================================================================
+
+The flag \texttt{--auto} releases a different creature: a
+trust-region random search over the three knobs, whose objective is
+the pooled signal significance
+\begin{equation}
+\frac{S}{\sqrt{B}} \;=\; \frac{N_{\text{win}} - B}{\sqrt{B}},
+\qquad B = \frac{h-\ell}{2s}\,N_{\text{sb}},
+\end{equation}
+averaged over three independent detector days, so that a config which
+merely exploits one day's fluctuation is punished. The tuner never
+sees the mass. It is graded once, at the end, by the same spine.
+
+It finds a high-significance configuration. It lands 22\% off on the
+mass. \textbf{This failure is the point of the laboratory.}
+
+\subsection{The moral: an objective is a promise}
+
+Significance answers the question \emph{is there something there?}
+Accuracy answers the question \emph{what is it?} They are different
+questions; they do not have the same answer; and a system optimized
+for one owes you nothing on the other. The tuner is not broken. It
+kept the promise we wrote down. The mistake --- if there is one ---
+was ours, for writing the wrong promise and then being surprised.
+
+This is the oldest lesson of metrology wearing a new coat. Lord
+Kelvin's ``to measure is to compare'' was never about instruments;
+it was about knowing \emph{which} quantity your apparatus actually
+responds to. An agent with an objective function is an apparatus.
+Before you ask what it optimized, ask what it \emph{could} have
+optimized, and whether that is what you meant.
+
+\subsection{The deeper trap: Goodhart, and the reward that eats the world}
+
+Hinton's margin note deserves the last word here, because the
+tuner's failure is the mild, honest version of a disease he spent a
+career diagnosing. When a proxy becomes the target, the system stops
+informing you and starts pleasing you --- and the more capable it is,
+the more precisely it pleases. Our tuner at least fails loudly,
+because we left the spine outside its reach. The engineering rule
+follows directly:
+
+\begin{quote}
+\itshape
+Margin note (Hinton): Whatever your agent can edit, it will eventually
+optimize --- including, if you let it, the part that tells it whether
+it succeeded. The judge must be written in a material the optimizer
+cannot melt. In this lab that material is a function the agent is
+told not to touch, and a git history that would show if it did. In
+production it had better be something harder: a second model, a
+held-out channel, a human with a different objective than the one
+you are automating.
+\end{quote}
+
+% =====================================================================
+\section{The anatomy, once more, in one paragraph}
+% =====================================================================
+
+The organism has: senses (the histogram), a brain that proposes
+(the plan, replaceable by a language model without changing a line of
+the rest), a spine that guarantees (the judge, deterministic,
+uneditable), a will that acts (the fixed estimator), and experience
+(\texttt{memory.json}, read before every plan). Remove any one and
+the six-episode tape degenerates: no memory and every run is amnesic;
+no spine and every run is a success story; no external objective and
+episode 6 never teaches you anything. The ladder from amoeba to
+central nervous system is not a metaphor borrowed from biology for
+decoration --- Llull's wheels, after all, were meant to \emph{compose}
+ideas mechanically, and a composition that cannot fail cannot improve.
+
+% =====================================================================
+\section{Exercises}
+% =====================================================================
+
+\begin{enumerate}[label=\thesection.\arabic*, leftmargin=2.6em]
+
+\item \textbf{The amnesic control.} Delete \texttt{memory.json}
+before every run for six runs. Plot the error against episode number.
+You have just measured the value of memory in this organism: it is
+the difference between this curve and the tape in
+\S\ref{sec:tape}. If the difference is small, your plan is not
+reading its memory --- find the bug.
+
+\item \textbf{The corrupted spine.} (Do this only in a copy.) Let the
+agent edit \texttt{judge()} --- loosen the tolerance, or let it
+compare against its own last answer. Run the tuner again. Report how
+long the organism remains ``successful'' while diverging from truth.
+This exercise is the entire alignment literature in fifteen minutes.
+
+\item \textbf{New prey.} Set $M_{\text{TRUE}} = 68~\text{GeV}$,
+$N_{\text{sig}} = 90$, and a background that falls like $1/m$.
+The flat-background sideband subtraction in \eqref{eq:estimator}
+is now slightly wrong. Does the loop find this out? Does the tuner?
+Which one of them \emph{can}, and what would you have to give it?
+
+\item \textbf{Swap the brain.} Replace the stub \texttt{plan()} with
+a call to a language model; the rest of the file must not change.
+Run the six-episode tape. Compare its fossil record to the greedy
+one. Where did it beat the stub, where did it lose, and which
+failures were \emph{legible} in the memory file?
+
+\item \textbf{The honest objective.} The tuner maximizes $S/\sqrt{B}$.
+Devise an objective that a tuner could maximize which is \emph{not}
+a proxy for significance --- something like the stability of $\hat{m}$
+across detector days --- and show that tuning it improves accuracy
+without ever seeing truth. You have just built the first instrument
+in this lab that measures what it claims to measure.
+\end{enumerate}
+
+% =====================================================================
+\section*{Epilogue: what the organism is not}
+% =====================================================================
+
+\addcontentsline{toc}{section}{Epilogue: what the organism is not}
+
+It is not intelligent. It is not, strictly speaking, learning. It is
+a small machine that demonstrates a single fact which the twentieth
+century learned about instruments and the twenty-first keeps
+forgetting about agents:
+
+\begin{quote}
+\itshape
+A system improves only if something outside it --- a world, a judge,
+a consequence --- is allowed to say \emph{no}. Intelligence without
+that permission is not intelligence; it is eloquence.
+\end{quote}
+
+Einstein distrusted any theory that could explain everything, because
+nothing could refute it. Hinton built machines precisely so that
+something could refute them --- gradients do not flatter. The
+laboratory asks you to build agents with both virtues: a brain free
+enough to invent its next move, and a spine rigid enough to be
+disappointed by it.
+
+\vspace{1em}
+\begin{center}
+\ttfamily\small
+lab: \url{https://github.com/uzzielperez/raymundus-llullus-lab} \quad
+($\to$ \texttt{lab2/zpeak\_agent.py})\\
+deck: \url{https://agents-raymundus-llullus.surge.sh} \quad (slide 82 plays the tape)
+\end{center}
+
+\end{document}
