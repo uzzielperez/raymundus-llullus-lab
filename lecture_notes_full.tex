@@ -1,0 +1,667 @@
+\documentclass[11pt, a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────────
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{lettrine}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+
+\hypersetup{colorlinks=true, urlcolor=blue!55!black}
+
+\definecolor{codebg}{HTML}{F6F3EC}
+\definecolor{codeframe}{HTML}{C9B98A}
+\definecolor{codecomment}{HTML}{7A6A4F}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  breaklines=true, columns=fullflexible,
+  commentstyle=\color{codecomment}\itshape,
+  keywordstyle=\bfseries,
+  showstringspaces=false, tabsize=2,
+}
+
+\newcommand{\catch}[1]{%
+  \par\vspace{0.6em}\noindent\begin{minipage}{\linewidth}
+  \small\itshape\color{codecomment} The catch: #1
+  \end{minipage}\par\vspace{0.6em}}
+
+\title{\bfseries From Amoeba to Nervous System\\[0.4em]
+\large The accompanying lecture notes to\\
+\emph{Agents: From Amoeba to Nervous System}\\
+\today}
+\author{Raymundus Llullus Program}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{quote}
+\itshape This is the prose companion to the slide deck of the same name.
+The slides are the figures; what follows is the story they illustrate.
+Read it straight through, or read the act you are about to perform.
+\end{quote}
+
+\tableofcontents
+
+% =====================================================================
+\section*{Prologue: the red pill}
+\addcontentsline{toc}{section}{Prologue: the red pill}
+% =====================================================================
+
+\lettrine[lines=2]{L}{ast} time we opened the box. We watched a language
+model do what it actually does --- predict the next token, sample,
+predict again --- and we saw, in the attention pattern of a single
+Transformer, something uncomfortably close to understanding. We ended
+with a promise disguised as an observation: put that model inside a
+\emph{loop}, and something new appears.
+
+This is the story of that loop, and of everything that grows around it.
+It is told in eleven acts, and it has one thesis, which you could
+write on a postcard:
+
+\begin{quote}
+\itshape
+Vibe prompting is a single-celled organism reacting to its environment.
+An agent architecture is the same cell --- with a brain, a nerve cord,
+and reflexes. Evolution did not add more cell. It added internal
+organization.
+\end{quote}
+
+Keep a pond animal in your terminal and you get pond-water results.
+Keep an animal with organs and you get something else entirely. The
+question of this program is what those organs are, and how to build
+them.
+
+% =====================================================================
+\section{Act I --- The Amoeba}
+% =====================================================================
+
+\lettrine[lines=2]{C}{onsider} the most common way to use a language
+model, so common it has a name: \emph{vibe coding}. You say ``make me
+a Flask app that tracks my plants.'' The model answers with four
+hundred lines of confident code. You run it; it crashes; you paste
+the error; you say ``fix it''; you receive four hundred different
+lines, now with a different architecture. Nobody is to blame. This is
+what the organism is.
+
+An amoeba has no organs. Every part of the cell does every job ---
+sensing, moving, eating, expelling --- in one undifferentiated blob
+of cytoplasm. A vibe-prompted chat is precisely that: one blob of
+reaction. The model has no memory except what you re-paste, no plan
+except the one it is currently role-playing, and no way to distinguish
+``done'' from ``hungry.''
+
+It is worth pausing here, because the easy sneer is wrong. The amoeba
+is not stupid. It solves the problem directly in front of it, right
+now, at zero infrastructure cost. For a one-off task, an amoeba is
+the \emph{correct organism}. The problem is not the amoeba. The
+problem is wanting an elephant and only having amoebas.
+
+The blob has exactly three failure modes, and it is worth naming them
+like a pathologist, because every later act is a surgical correction
+of one of them. First, \textbf{no memory}: the signal fades the
+instant it arrives, which is why turn twenty cannot tell you the
+constraint you gave on turn two --- ask it, and watch it confabulate
+with total confidence. Not malice; there is simply no storage organ
+to consult, so the blob guesses about itself. Second, \textbf{no
+roles}: one prompt writes the code, plans the project, reviews the
+diff, and apologizes, all at once. Third, \textbf{no state}: the
+creature cannot tell eaten from hungry, finished from mid-task.
+
+% =====================================================================
+\section{Act II --- The Slime Mold Years}
+% =====================================================================
+
+\lettrine[lines=2]{S}{o} the fix seems obvious: \emph{more prompt}. A
+two-thousand-word system prompt. A rules file. An examples file. A
+rules-about-rules file. The blob acquires stentorian opinions and
+still no spine. This is the colonial slime mold: a colony of cells
+shouting at each other, occasionally behaving like one organism.
+
+Prompt-stuffing fails for a reason that is not a matter of taste.
+Remember last session's softmax: attention is a fixed pie. The
+weights sum to one. A forty-rule prompt means each rule gets two and
+a half percent of the pie, and the rules that survive are the ones
+shouting nearest the end of the context. This is why instructions
+that work beautifully in a short chat ``evaporate'' once the context
+grows --- not because the model forgot the words, but because the
+economy of attention went bankrupt. You cannot legislate your way to
+reliability. You have to build organs.
+
+An amoeba can stay an amoeba forever; it is a fine way to live. But
+it can never get bigger --- diffusion caps its size --- faster --- no
+wired signaling, only chemistry --- or more complex --- no division of
+labor. Every one of those upgrades required internal structure, not
+more cytoplasm. We are about to grow some.
+
+% =====================================================================
+\section{Act III --- The First Nerve Net}
+% =====================================================================
+
+\lettrine[lines=2]{A}{ }nervous system, stripped to its definition, is
+four ideas wired together: sensors bringing structured input from the
+world; an integrator that decides; effectors that act back on the
+world; and a loop, with memory of what the last loop did. Sense,
+decide, act, remember. That is the whole trick. Everything else in
+this program is elaboration.
+
+The astonishing part is how little code the trick requires. Twelve
+lines, in fact:
+
+\begin{lstlisting}[language=Python]
+memory = [system_prompt, user_goal]
+while not done:
+    response = llm.call(memory)        # integrate
+    action   = parse(response)         # decide
+    result   = tools.run(action)       # act
+    memory.append(response)
+    memory.append(result)              # remember
+    done     = action.type == "finish" # stop condition
+\end{lstlisting}
+
+The model inside is \emph{unchanged} --- the same $P(\text{next
+token})$ we dissected last time. What is new is the body around it.
+Notice one detail in the listing, because it will organize the rest
+of the talk: the model never remembers anything by itself. The loop
+re-feeds it its own past. Memory is a body function, not a mind
+function.
+
+The first upgrade the jellyfish gets is a \emph{nerve net}: a
+decentralized web where every region senses and acts locally. The
+agent equivalent is a router of small specialized prompts --- no
+grand plan, just local reflexes: this message, this handler. And here
+the arithmetic of attention pays its first dividend. Five small
+handlers, each with a small sharp prompt and the \emph{full}
+attention budget on one job, beat one mega-prompt sliced fifty
+ways. Five full pies beat one sliced pie. This is why ``multi-agent
+lite'' works, and why it still isn't enough: the jellyfish has roles,
+but no head.
+
+% =====================================================================
+\section{Act IV --- Heads, Brains, and Spinal Cords}
+% =====================================================================
+
+\lettrine[lines=2]{H}{eads} have evolved independently something like
+fifteen times. When an animal moves, its sensors cluster at the front
+--- you meet the world head-first --- and decisions migrate to a
+central office: fewer wires, faster calls. The body gets a spinal
+cord: fast, dumb, reliable. Biology discovered separation of concerns
+five hundred fifty million years ago, and the agent stack is
+retracing the discovery.
+
+The anatomy chart, translated: tool outputs and tests are the sensory
+receptors; the context builder is the afferent nerve; the planner
+model is the brain; the orchestrator runtime --- routing, retries,
+guardrails, budgets --- is the spinal cord, and note that it does
+none of its job by thinking; the tool executors are efferent nerves;
+shell and editor and API calls are the muscles; and the memory store
+is the hippocampus.
+
+The key split is brain versus spine. The brain does what only a
+brain can do: ambiguous judgment, planning, language, trade-offs. The
+spine does everything a three-line \texttt{if} already knows. Most
+broken agent frameworks are brains trying to be spines --- asking the
+model to \emph{decide} things that deterministic code should simply
+\emph{enforce}.
+
+Above the spine sit the reflex arcs. Touch flame, hand withdraws,
+brain hears about it later. A linter failure triggers an auto-fix
+loop with no planning call; a token budget exceeded triggers a
+checkpoint and summarize; a dangerous tool call is hard-blocked ---
+not vibe-checked, blocked. The principle deserves to be tattooed:
+\emph{every decision you remove from the model is a decision that
+can't go wrong.}
+
+Then memory, which is not one thing but an organ system. There is the
+tool-call cache (reflex habituation), the context window (working
+memory), the transcript (episodic), the distilled notes file
+(semantic), and the repo of skills and templates (procedural ---
+riding a bike, not that one time in 2019). The amoeba has one
+memory: the whole cell is bruised by everything. Brains file. Amoebas
+have inboxes.
+
+And finally proprioception --- the brain's knowledge of the body
+without looking. An agent needs a sense of its own state: which steps
+are done, what the tests say, what the diff looks like, what the
+token bill has reached. An agent that cannot sense its own body is an
+amoeba that has been told, very politely, in the prompt, that it is a
+human.
+
+\catch{Structure is not free; it is the price of size, and amoebas
+pay by staying small. Loops amplify bad plans --- a fast spine to the
+wrong place is still wrong. Reflexes can livelock: retry, fail,
+retry, spend. Memory files rot, and a stale fact misleads the brain
+tomorrow. And centralization is a single point of failure; the
+headless starfish has a point.}
+
+% =====================================================================
+\section{Act V --- The Laboratory: One Fit, Five Organisms}
+% =====================================================================
+
+\lettrine[lines=2]{T}{each} agents on a physics fit. Not because the
+physics matters --- the task is trivial, an undergrad fits it in a
+minute, and that is exactly the point: all of the attention goes to
+the \emph{organism} --- but because the exercise has everything an
+agent needs: noisy data, a right answer, and a natural verifier. The
+cross section of $e^+e^- \to \mu^+\mu^-$ falls as $\sigma(E) = A/E^2$;
+you have eight measurements; fit $A$. The truth is 860
+pb$\cdot$GeV$^2$.
+
+The lab is one file and five git tags, and the history \emph{is} the
+curriculum --- the diffs are the lesson, written in diffs.
+
+\textbf{v1, the amoeba.} Run it: $A = 845.6$, ``done.'' Now tell your
+agent to make the fit better. Watch it rewrite the whole file, change
+the architecture, and forget your constraint from two messages ago.
+This is the baseline. Feel it.
+
+\textbf{v2, the nerve net.} Now there are roles ---
+\texttt{read\_data}, \texttt{fit\_a}, \texttt{report} --- a proper
+little jellyfish. Run it twice. Identical output. A hundred times:
+amnesia. There is no organ for learning, and no prompt about
+remembering can substitute for an organ.
+
+\textbf{v3, the head.} Four prompts, four organs, built by the
+participants themselves: a log-space fit with a justification (the
+brain); a deterministic \texttt{verify()} against truth, no LLM
+judgment allowed inside it (the spine); a correction factor applied
+automatically on failure, no re-planning (a reflex); and a
+\texttt{results.json} the program reads on startup and tightens its
+noise model against (memory). And then the moment the workshop exists
+for:
+
+\begin{lstlisting}[language=Python]
+rm -f results.json
+python3 fit_xsec.py   # run 1: A = 841.9   memory=none
+python3 fit_xsec.py   # run 2: A = 851.3   memory=read
+\end{lstlisting}
+
+Closer to truth \emph{because it remembered}. Same model, same code,
+no retraining. This is the slide people photograph: improvement as a
+body function.
+
+\textbf{v4, the central nervous system} adds the loop with a budget
+--- it counts its own effort --- a \texttt{judge()} that the fitting
+code cannot bribe, and two memories with different lifetimes: the
+episodic \texttt{results.json} and the semantic \texttt{lessons.md}.
+The final exercise is to prompt from v3 to v4 using only the design
+checklist, then \texttt{git diff} your solution against the tagged
+one. The differences are the discussion.
+
+\textbf{v5, the dreamer} we postpone to Act VIII, where dreaming
+deserves its own night.
+
+\catch{$A_{\text{true}}$ verifies the fit only because this is a
+laboratory; in research you verify against control channels or a
+second detector --- same organ, different signal. The ``learning'' in
+v3 and v4 is scripted calibration tightening, not magic --- which is
+precisely the point: memory plus loop plus verifier equals
+improvement. And the fixed random seed exists so the workshop is
+deterministic; remove it and watch the reflex actually earn its keep.}
+
+% =====================================================================
+\section{Act VI --- Organs for Four Tongues}
+% =====================================================================
+
+\lettrine[lines=2]{W}{hy} a programming-language act in a talk about
+agents? Because the agent era changed the question. You no longer ask
+\emph{can I write this in C++?} You ask \emph{can I tell that this is
+correct?} --- and the answer increasingly depends on who typed it,
+which is to say: on nothing, because you can no longer tell. Ask five
+people whether a snippet of Python was written by a human or an
+agent. Nobody can. That is the trap. The plausible, confident,
+silently-wrong weighting in a fitted cross section does not announce
+itself at 2 a.m. in a diff.
+
+Languages, then, are not vocabularies. They are immune systems of
+different strength.
+
+Python is the glorified amoeba: intent, speed, reach, and absolutely
+nothing else. It answers ``does this express my idea?'' and never
+asks ``is it true?'' \texttt{NoneType} has killed satellites. C++ is
+the exoskeleton: you manage every byte, the compiler manages your
+humility, and decades of physics --- ROOT, Geant4, the LHC stacks ---
+run on it. It answers ``how fast does my mistake run?''
+
+Rust is the vertebrate. Its deal is that the borrow checker refuses
+to compile data races, use-after-free, dangling references ---
+deterministically, before runtime, forever. An agent's Rust either
+compiles, having passed a thirty-year-old deterministic reflex arc,
+or it does not run at all. The compiler does not care who typed it.
+That is a Turing-test-proof guarantee, and it is exactly the kind of
+guarantee you want from a spinal cord.
+
+Lean is the nervous system proper: code that carries its own proof.
+You write the theorem and the program together, and the kernel
+machine-checks every step. A Lean proof from an agent is not a vibe;
+it is checkable to the bit, and human- or agent-written is literally
+irrelevant --- a checked proof is a checked proof. Underneath it, the
+Calculus of Inductive Constructions is a seventeenth-century dream
+finally given semantics: combination \emph{with} verification. We
+will meet that dream again in Act XI.
+
+The deep pattern is the whole talk in one table. Python: verified by
+you, that is, by vibes and the tests you forgot to write. C++:
+verified by you, at runtime, via core dumps. Rust: verified by the
+compiler, deterministically, human or agent irrelevant. Lean:
+verified by the kernel --- a judge of done that cannot be bribed or
+fooled. Every step right is one more organ moved out of the human and
+into the body. You don't collect languages. You collect organs.
+
+% =====================================================================
+\section{Act VII --- The Codebase as Habitat}
+% =====================================================================
+
+\lettrine[lines=2]{Y}{our} agent wrote four hundred lines. They work.
+Tests pass. Now the question nobody asks on day one: can the
+\emph{next} agent --- or you, in three weeks --- live inside this
+code? A codebase is not a deliverable. It is a \emph{habitat}, the
+environment your agents evolve in, and buildings that cannot be read
+cannot be inherited.
+
+Legibility is a survival trait. Amoebas don't need legible bodies ---
+nothing reads them --- but every complex organism is readable by its
+own parts: genes, receptors, maps. For agents, the codebase is the
+map, and illegibility has three recognizable symptoms. \emph{Grep
+roulette}: finding a behavior requires reading everything.
+\emph{Copy-paste evolution}: the same logic, mutated, in six files.
+\emph{Rules-file archaeology}: the instruction file is now longer
+than the code. The habitat's skeleton is deliberately dull --- a
+README that says why in ten lines, a short rules file, one place per
+concern, a folder of executable skills, tests as the spinal cord, a
+results directory as episodic memory --- with one rule of thumb: a
+new agent should pass its first useful tool call within three turns
+of landing in the repo. If not, the habitat is the bug.
+
+Skills deserve a moment because they are the most underrated organ in
+the stack. A skill is a folder of instructions and scripts that an
+agent loads when the task matches --- procedural memory that
+\emph{executes}. A skill turns ``you are a senior physicist,'' which
+is a vibe, into ``run \texttt{fit.py}, check the residual plot,
+verify against the control channel,'' which is a reflex with
+documentation.
+
+Tool design follows the same philosophy, and the good news is that
+good tool callers are boring callers. Small verbs --- \texttt{read\_
+file}, \texttt{run\_test} --- not \texttt{do\_physics(task)}. Typed
+edges: JSON in, JSON out; a tool that returns prose is a tool that
+returns vibes. Idempotence: calling twice must not double-charge.
+Errors as data, never as stack traces the model will role-play. Every
+shape rule moves certainty from the model into the interface. Spinal
+cord, again.
+
+And now the habitat grows an immune system: a judge agent whose job
+is the codebase. Its gates run in order --- deterministic checks
+first (tests, lint, skill reuse), LLM judgment second (legibility,
+habitat fit) --- and its verdicts must be checkable: ``rename
+\texttt{fit\_a}, update the skill,'' not ``make it cleaner.'' The
+author never judges; the judge reads the diff, not the repo, because
+attention is still a fixed pie; and the judge's own verdicts are
+logged and audited, because even immune systems get autoimmune
+disease. This is the Act III judge-of-done promoted from task level
+to ecosystem level: the habitat checking its own weather.
+
+Readable code is not politeness. It is the difference between an
+agent that inherits a body and one that keeps rebirthing an amoeba.
+
+% =====================================================================
+\section{Act VIII --- Dreaming: The Night Shift}
+% =====================================================================
+
+\lettrine[lines=2]{W}{hy} do animals dream? Nobody fully knows, but
+the leading theories agree on one thing: dreaming is offline
+maintenance that the awake loop cannot afford to do. The hippocampus
+replays the day and transfers its hits to the cortex ---
+consolidation. Synapses scale back, or signal drowns in noise ---
+pruning. Threatening and counterfactual scenarios run cheaply and
+safely --- simulation. Today's odd fact gets wired to last year's
+schema --- integration; ``dreamed it up'' is a real phrase for a real
+process. All four are the same trick: the body runs a second loop
+with the sensors disconnected.
+
+The awake agent cannot do this work by construction. Its daytime
+budget is spent on sense--decide--act--remember; every improvement
+task competes with the goal for the same tokens, the same attention
+pie, the same wall clock. Biology's fix is to schedule self-repair
+when the animal is unconscious. Agents get the same trick for free:
+nobody's latency is hurt by a cron job.
+
+So the night shift has a job description. Read the episodic log ---
+every loop, every failure, every REVISE. Distill the episodes into
+rewritten lessons; that is consolidation. Delete stale facts, dead
+skills, contradictory rules; that is pruning. Run counterfactuals ---
+\emph{what prompt would have prevented Tuesday's loop?} --- that is
+simulation. Rehearse the test suite against itself. And generate
+wild skill combinations, keeping only what verifies --- the weirdness
+of dreams is not a bug; the sleeping brain runs associations without
+the prefrontal reality check, and that is how remote connections get
+tried. Generation without a filter, verification with a hammer.
+Dreaming, then, is a loop whose only output is changes to the
+organism.
+
+And in this program it is not a metaphor. The lab's fifth tag,
+\texttt{v5-dreamer}, runs it: \texttt{python3 fit\_xsec.py --dream}.
+Replay the failures, consolidate the recurring error into an
+evidence-backed lesson, and the next \emph{awake} run reads that
+lesson and guards the bad bin --- passes on the first iteration.
+Then the long game: run the awake loop a dozen times, dream again,
+and the quiet lesson is pruned for memory hygiene. The agent
+\emph{relapses}. Dream once more, and it re-learns from fresh
+evidence. That relapse is the point: memory hygiene is not free, and
+the dreamer is not a patch but a metabolism.
+
+The recursion deserves care, so here is the ladder, kept honest.
+Level zero: the agent runs the task. Level one: a judge grades the
+task output. Level two: a dreamer grades the \emph{judge} --- false
+PASSes, missed REVISEs, verdict drift. Level three: the dreamer
+proposes edits to prompts, skills, lessons --- the brain's own
+wiring. Level four: the dreamer proposes edits to the dreamer, and
+here you keep a human in the loop on purpose. Recursion is only safe
+because every level's output is a \emph{diff}, and every diff still
+has to pass a spine the dreamer cannot edit. Dreams are proposals,
+never commits.
+
+\catch{Dream feedback loops are real: distilled lessons re-enter
+prompts, get re-distilled, and drift into folklore --- version your
+memory and diff it like code. Self-grading inflation is realer
+still: a dreamer that grades its own judge will eventually flatter
+itself, so keep at least one deterministic gate outside the dream's
+reach. Compute is sleep debt; budget the night shift. And you cannot
+dream your way to a new base model --- dreaming improves the brain
+and the connectome, not the senses. The LLM stays frozen.}
+
+% =====================================================================
+\section{Act IX --- Hibernation: Long Jobs and the Leash}
+% =====================================================================
+
+\lettrine[lines=2]{D}{reaming} is nightly. What about the nine-hour
+job? Everything so far loops in seconds, but real work --- refactor
+the detector codebase, fit four hundred channels --- runs for hours,
+and long jobs fail: rate limits, crashes, a model that wanders at
+hour three. Biology again: animals do not merely sleep, they
+hibernate --- metabolism drops, the body keeps state through the long
+dark, and it can be interrupted at any point and still wake up alive.
+
+The pattern people get wrong has a name worth taking seriously.
+OpenClaw --- the always-on ``lobster'' agent with messaging, email,
+calendar, and shell --- is the most ambitious nervous system anyone
+has shipped to regular users, and it is also, in the wild, often
+configured as a brain with no spine: broad shell access, credentials
+in environment variables, no per-action budgets, reachable from the
+internet. The weekly post-mortems tell the same story: \emph{the
+agent did exactly what it was told, with the keys to everything}.
+The lobster is fine. The leash is the feature.
+
+The leash is Act IV's anatomy, applied. Every action passes a
+deterministic policy before execution --- code, not vibes. Hard
+caps: spend per hour, workspace-only writes, deny-by-default on
+\texttt{rm}, \texttt{sudo}, network. Senses read-only by default.
+Credentials in a vault the tools use, never in the prompt. Long jobs
+checkpoint and require human sign-off at irreversible steps. The
+agent may \emph{propose} configuration changes; a human commits them.
+
+For the jobs themselves, hibernate rather than hold your breath. The
+whole animal --- goal, plan, state, budget --- is serializable to
+disk. Each step is small and idempotent, so replaying a checkpoint is
+harmless. The spine runs every step: policy-checked, sandboxed,
+capped. State is committed after every step, so a crash is a rewind,
+not a disaster. Budgets are the metabolism: when they run out, the
+job sleeps and waits; it does not thrash. And a failed job wakes you
+with a diff and a question, not a four-hundred-line transcript.
+
+\catch{Prompt injection is the new phishing: an always-on agent that
+\emph{reads} the world can be \emph{told} things by it, and untrusted
+text is an attack surface. Compounding error is the hour-three
+wander that is really hour one's misunderstanding, compounded ---
+which is why checkpoints carry a judge, not just state. The leash
+rots: permissions granted ``just for today'' fossilize; audit grants
+monthly. And always-on does not mean always-trusted --- the moment it
+can spend your money or delete your data without a gate, you have not
+built a nervous system, you have built a reflex with root.}
+
+The act closes with the generalization the whole deck has been
+circling: \emph{slop is an unverified assertion}, and the answer is a
+stack of axioms in the Greek sense --- things that can be \emph{seen}
+to be true. Facts are checked by retrieval with citations. Claims
+like ``tests pass'' are checked by the test runner itself, never by
+the author. Proofs are re-run through kernels, not read. Confidence
+is scored by calibration gates, not admired in prose. And the record
+is immutable --- git as memory, audit trails as fossils. Four rules,
+one per layer: never trust a claim with no deterministic check; never
+trust a score produced by the model that produced the answer; never
+trust a proof you haven't re-checked; never trust a memory you can't
+diff. Slop survives on being unreadable, unverifiable, and
+unversioned. The axiom stack is just those three words, negated.
+
+% =====================================================================
+\section{Act X --- The Higgs as Your Gym}
+% =====================================================================
+
+\lettrine[lines=2]{T}{his} program runs at the Higgs factory, so the
+organism trains on Higgs physics rather than toy tasks --- and it
+turns out the Higgs is the perfect lab animal. The trivial cross
+section of Act V becomes AMS, the ATLAS challenge metric: a real
+deterministic oracle with a regulator. The 2014 challenge data ---
+eleven million events, sentinel values of $-999$ masquerading as
+physics, weighted training --- is real mess requiring a real spine.
+And the discovery itself is the story arc: a $5\sigma$ bump \emph{is}
+an agent --- the experiment --- dreaming in data until the signal
+survived every cut.
+
+The companion project, moonshotHiggs, ships the deck's organs
+pre-built, and the mapping is exact. The spine is OGTS: fifty
+micro-tasks whose oracles check generated code numerically --- the
+judge of done is an oracle score of 1.0, not ``looks reasonable.''
+The semantic memory is a retrieval store with \emph{published failure
+cases}, an index that admits what it missed --- a sense organ, not a
+library. The dreaming is tree search with a budget: depth times
+branches, the night shift scored by oracles instead of vibes, and you
+can watch budgeted search beat linear retry in one command. The
+habitat is legible by design --- configs, references, evaluation
+JSONs that are just episodic memory with timestamps. And the honesty
+box ships in the README: corpus-specific metrics, no leaderboard
+claims. The paper's thesis is this deck's thesis: generated code is a
+proposal; the oracle is the spine; retrieval that can say ``I
+missed'' is a sense organ.
+
+Then, at the end of the act, the live demonstration the deck builds
+toward. A $Z'$ resonance sits at 75 GeV and the organism must measure
+it --- with the truth visible only to \texttt{judge()}. Six episodes,
+played from the creature's own memory file: it narrows the window and
+closes on truth, 2.07\%, 0.90\%, 1.38\%; it over-narrows and fails,
+5.41\%; it reads its own failure and recovers. And then the second
+creature --- a hyperparameter tuner that maximizes signal
+significance, pooled over three detector days, never once seeing the
+mass --- finds a beautiful, significant, \emph{wrong} configuration:
+22\% off. That failure is not a bug; it is the lesson. Significance
+answers ``is there something there?'' Accuracy answers ``what is
+it?'' A system optimized for one owes you nothing on the other. An
+objective is a promise, and the tuner kept the promise we wrote.
+
+% =====================================================================
+\section{Act XI --- Llull, Prototype Systems Engineer}
+% =====================================================================
+
+\lettrine[lines=2]{I}{n} Mallorca, around 1232, a philosopher named
+Ramon Llull began a life project he called the \emph{Ars generalis},
+the Great Art: reduce all knowledge to a small set of primitive
+concepts --- the ``dignities'' --- and combine them mechanically on
+rotating wheels to generate sound reasoning. He claimed you could
+argue anyone into anything, given enough time.
+
+He was doing thirteenth-century prompt engineering, and he hit our
+exact wall. His primitives were vibes --- ``Goodness''; define it
+precisely, go on. His runtime was a human reading the wheels; there
+was no execution engine. The Art could \emph{generate} combinations
+but not \emph{verify} them. Leibniz saw it clearly in 1666: Llull had
+the combinatorics right and the semantics missing --- and vowed to
+build the machine that verifies. That vow runs straight through
+Turing to your agent loop.
+
+The architecture, mapped, is uncanny. Llull's dignities are our
+primitives: tools, roles, memory types. His rotating wheels are the
+loop, spinning combinations forward. His question-generating rules
+are the planner decomposing a goal. His rules of right combining are
+the guardrails --- the spinal cord. The human reading the result is
+the judge of done: the organ Llull was missing. His art of memory is
+the memory store. Seven hundred thirty years, same blueprint, one new
+organ.
+
+So the program's thesis, Llull-style: \emph{vibe prompting is
+spinning Llull's wheels by hand} --- infinite combinations, no
+verification, memory in the reader's head. \emph{An agent is Llull's
+dream, finally executable}: primitive concepts, mechanical
+combination, and --- the missing piece --- a sensory system that
+checks the answer. This program is where you build that machine.
+
+% =====================================================================
+\section*{Coda: the ladder, and the three pills}
+\addcontentsline{toc}{section}{Coda: the ladder, and the three pills}
+% =====================================================================
+
+The whole program climbs one ladder, and it can be written on the
+back of the postcard from the prologue. From the \textbf{amoeba} ---
+blob prompt, reacts, forgets --- split the blob into roles and you
+have a \textbf{nerve net}. Add a persistent goal and loop state and
+you have a \textbf{head}: planner, memory, judge of done. Move
+certainty out of the brain into code and you have a \textbf{central
+nervous system}: brain decides, spine guarantees. Complete Llull's
+dream --- concepts, loop, verification --- and you have the
+\textbf{Ars generalis}, this program.
+
+Before your agent graduates from amoeba, can you point at each organ?
+A loop you can read in twenty lines. A spine made of code, not
+vibes. At least two reflexes handled without a model call. At least
+two memories with different lifetimes. Proprioception the agent
+\emph{must} consume --- a test, a screenshot, a diff. And a judge of
+done that the acting model does not own.
+
+Three pills, and then the pond. The \textbf{blue pill}: stay an
+amoeba; it's fine, most tasks are pond-water, vibe away. The
+\textbf{red pill}: your next agent gets, \emph{on purpose}, a loop
+you can read, a spine made of code, two reflexes, two memories, and a
+judge it can't bribe. The \textbf{purple pill}: build Llull's
+machine --- primitive concepts, mechanical combination, and
+verification --- the thirteenth century's unfinished program, closed
+with a tool loop.
+
+The organism is yours. Feed it data that can say no.
+
+\vspace{1.2em}
+\begin{center}\small\ttfamily
+deck: \url{https://agents-raymundus-llullus.surge.sh}\\
+lab: \url{https://github.com/uzzielperez/raymundus-llullus-lab}\\
+moonshotHiggs: \url{https://github.com/uzzielperez/moonshotHiggs}
+\end{center}
+
+\end{document}
