@@ -130,6 +130,30 @@ dreamer is not a one-time patch — it is a **metabolism**.
 Note what the dreamer can never edit: `judge()`. The spine sits
 outside the dream, on purpose (deck Act 8, honesty slide).
 
+## Lab 2 · the agent loop, live (`lab2/zpeak_agent.py`)
+
+One file, stdlib only. Task: measure a Z' mass (truth: 75 GeV —
+visible **only** to `judge()`).
+
+```bash
+cd lab2
+python3 zpeak_agent.py            # one OBSERVE → PLAN → ACT → IMPROVE pass
+python3 zpeak_agent.py            # ×6 — memory.json carries the evolution
+python3 zpeak_agent.py --reset    # wipe memory, start blind
+python3 zpeak_agent.py --auto 40  # autoresearch: tune 3 knobs, never sees truth
+```
+
+- Each run picks ONE move from a menu (narrow / widen / sidebands /
+  reseed); the plan reads `memory.json`, so episode 5 recovers from
+  episode 4's failure. That tape is the slide-82 widget.
+- `--auto` maximizes signal significance S/√B pooled over 3 detector
+  days. It will find a high-significance config and still land ~22%
+  off on mass. **That FAIL is the lesson:** significance and accuracy
+  are different objectives; tuning one does not buy the other.
+- Exercise: replace the stub `plan()` with an LLM call — the rest of
+  the file must not change. Then give your agent the truth-free
+  objective and a new mass (e.g. 68 GeV) and race it to ±5%.
+
 ## No git? The fallback
 
 - **GitHub Desktop / GitLab** — same thing with buttons.
