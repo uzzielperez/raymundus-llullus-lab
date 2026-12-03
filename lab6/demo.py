@@ -114,7 +114,7 @@ def stage1():
     a, b = _bkg_params(MASS, 110, 140)
     fig, ax = plt.subplots(figsize=(7,3.2)); _spectrum(ax, f"STAGE 1 · skill: fit bump+background -> {res['mass']:.1f} GeV")
     xs = np.linspace(110,140,200)
-    ax.plot(xs, np.exp(a-b*xs)*_W*len(MASS)/30.0, c="#e6550d", lw=2, label="background (sideband fit)")
+    ax.plot(xs, np.exp(a-b*xs)*_W, c="#e6550d", lw=2, label="background (sideband fit)")
     ax.axvline(res["mass"], c="#31a354", lw=2, label=f"fit {res['mass']} GeV")
     ax.legend(loc="upper right", fontsize=8)
     show(fig, f"{OUT}/stage1_skill.png")
@@ -128,7 +128,7 @@ def discovery(res, title):
     fig, ax = plt.subplots(figsize=(7,3.2))
     _spectrum(ax, title)
     xs = np.linspace(110,140,200)
-    bkg = np.exp(a-b*xs)*_W*len(MASS)/30.0
+    bkg = np.exp(a-b*xs)*_W
     ax.plot(xs, bkg, c="#e6550d", lw=2, label="background (sideband fit)")
     ax.fill_between(xs, bkg, where=(xs>=res["mass"]-4)&(xs<=res["mass"]+4), color="#31a354", alpha=.35, label="excess")
     ax.text(res["mass"], _H.max()*0.55, f"S={res['S']:.0f}  B={res['B']:.0f}\nZ=(S-B)/√B={res['significance']:.1f}σ",
