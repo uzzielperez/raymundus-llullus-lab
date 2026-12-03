@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# generated artifacts - recreate with: python3 diphoton_data.py
+lab3/diphoton.csv
+lab3/truth.json
+lab3/memory.json
